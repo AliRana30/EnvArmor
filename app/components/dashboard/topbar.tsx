@@ -15,7 +15,7 @@ export function TopBar() {
   const currentSlug = match ? match[1] : null;
 
   useEffect(() => {
-    if (currentSlug) {
+    if (user) {
       fetch('/api/v1/projects')
         .then((res) => res.json())
         .then((data) => {
@@ -25,7 +25,7 @@ export function TopBar() {
         })
         .catch((err) => console.error(err));
     }
-  }, [currentSlug]);
+  }, [user]);
 
   if (!user) {
     return null;
@@ -40,19 +40,38 @@ export function TopBar() {
         <div className="flex items-center gap-4">
           <h1 className="hidden text-sm font-black uppercase tracking-[0.3em] sm:block">Operations Center</h1>
           
-          {currentSlug && projects.length > 0 && (
+          {projects.length > 0 && (
             <div className="flex items-center gap-2 border-4 border-black bg-white px-3 py-1.5 shadow-neo-sm">
               <FolderKanban className="h-4 w-4 stroke-[3px] text-black" />
               <select
-                value={currentSlug}
+                value={currentSlug || ""}
                 onChange={(e) => {
-                  const newSlug = e.target.value;
-                  const parts = pathname.split('/');
-                  parts[2] = newSlug;
-                  router.push(parts.join('/'));
+                  const val = e.target.value;
+                  if (val === "") {
+                    // Navigate to the corresponding global page
+                    if (pathname.includes('/vault')) {
+                      router.push('/vault');
+                    } else if (pathname.includes('/scan-history')) {
+                      router.push('/scan-history');
+                    } else {
+                      router.push('/dashboard');
+                    }
+                  } else {
+                    // Navigate to project-specific page
+                    if (pathname.includes('/vault')) {
+                      router.push(`/projects/${val}/vault`);
+                    } else if (pathname.includes('/scan-history')) {
+                      router.push(`/projects/${val}/scan-history`);
+                    } else if (pathname.includes('/ai-protection')) {
+                      router.push(`/projects/${val}/ai-protection`);
+                    } else {
+                      router.push(`/projects/${val}`);
+                    }
+                  }
                 }}
                 className="bg-transparent text-xs font-black uppercase tracking-wider text-black outline-none cursor-pointer"
               >
+                <option value="">All Projects</option>
                 {projects.map((p) => (
                   <option key={p.slug} value={p.slug}>
                     {p.name}

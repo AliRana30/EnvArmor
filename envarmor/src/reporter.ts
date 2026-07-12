@@ -10,19 +10,17 @@ function colorizeSeverity(severity: ScanFinding["severity"]): string {
 
 export function printScanResult(result: ScanResult): void {
   if (result.findings.length === 0) {
-    console.log(chalk.green("No secrets detected. Your tree is clean."));
-    console.log(chalk.gray(`Scanned files: ${result.scannedFiles}`));
+    console.log(chalk.green("✓ No secrets detected. Your tree is clean."));
+    console.log(chalk.gray(`  Scanned files: ${result.scannedFiles}`));
     return;
   }
 
-  console.log(chalk.bold.red(`Found ${result.findings.length} potential secret(s)`));
-  console.log(chalk.gray(`Scanned files: ${result.scannedFiles}`));
+  console.log(chalk.bold.red(`\n⚠  Found ${result.findings.length} potential secret(s)`));
+  console.log(chalk.gray(`   Scanned files: ${result.scannedFiles}\n`));
 
-  // Custom table formatting for better alignment with ANSI colors
-  const headers = ["Index", "File", "Line", "Type", "Severity", "Exposure Basis", "Risk Range"];
-  const colWidths = [6, 35, 6, 16, 10, 42, 22];
+  const headers = ["#", "File", "Line", "Type", "Severity", "Risk Range", "Basis"];
+  const colWidths = [4, 55, 6, 24, 10, 16, 44];
 
-  // Header
   console.log(
     chalk.bgWhite.black(
       headers.map((h, i) => h.padEnd(colWidths[i])).join(" ")
@@ -30,39 +28,47 @@ export function printScanResult(result: ScanResult): void {
   );
 
   result.findings.forEach((finding, idx) => {
-    // findings.file is already absolute, but we want a cleaner display
-    // If it's absolute, try to make it relative to the current working directory
     const cwd = process.cwd();
-    const relativePath = finding.file.startsWith(cwd) 
+    const relativePath = finding.file.startsWith(cwd)
       ? finding.file.slice(cwd.length + 1).replace(/\\/g, "/")
       : finding.file;
 
-    const displayPath = relativePath.length > colWidths[1] 
-      ? `...${relativePath.slice(-(colWidths[1] - 3))}`
-      : relativePath;
+    // Smart truncation: keep start of path + always show full filename
+    let displayPath = relativePath;
+    if (relativePath.length > colWidths[1]) {
+      const parts = relativePath.split("/");
+      const filename = parts[parts.length - 1];
+      const budget = colWidths[1] - filename.length - 4;
+      const prefix = budget > 0 ? relativePath.slice(0, budget) : "";
+      displayPath = `${prefix}.../${filename}`;
+    }
 
-    const rangeStr = `$${finding.risk.low.toLocaleString()}–$${finding.risk.high.toLocaleString()}`;
+    const rangeStr = `$${finding.risk.low}–$${finding.risk.high}`;
+    const severityStr = colorizeSeverity(finding.severity);
+    const severityPad = colWidths[4] + (severityStr.length - finding.severity.length);
 
     const row = [
       String(idx + 1).padEnd(colWidths[0]),
       displayPath.padEnd(colWidths[1]),
       String(finding.line).padEnd(colWidths[2]),
       finding.type.padEnd(colWidths[3]),
-      colorizeSeverity(finding.severity).padEnd(colWidths[4] + 10), // Add padding for ANSI
-      finding.risk.basis.padEnd(colWidths[5]),
-      rangeStr.padEnd(colWidths[6])
+      severityStr.padEnd(severityPad),
+      rangeStr.padEnd(colWidths[5]),
+      finding.risk.basis.slice(0, colWidths[6])
     ];
     console.log(row.join(" "));
   });
 
-  console.log(chalk.gray("-".repeat(colWidths.reduce((a, b) => a + b, 0) + 10)));
+  const separator = colWidths.reduce((a, b) => a + b, 0) + colWidths.length;
+  console.log(chalk.gray("─".repeat(separator)));
   console.log(
     chalk.bold(
-      `Exposure range prevented: $${result.totalExposureLow.toLocaleString()}–$${result.totalExposureHigh.toLocaleString()} (cumulative risk range)`
+      `  Exposure range: $${result.totalExposureLow}–$${result.totalExposureHigh} (per-incident estimates)`
     )
   );
-  console.log(chalk.gray(" Estimates reflect typical abuse scenarios, not guaranteed losses."));
+  console.log(chalk.gray("  Estimates reflect direct per-key abuse cost, not regulatory fines."));
 }
+
 
 export function printHistoryResult(findings: any[]): void {
   if (findings.length === 0) {

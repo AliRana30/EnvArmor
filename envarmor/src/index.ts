@@ -228,7 +228,7 @@ export async function runLogin(apiKey: string): Promise<number> {
     console.log(chalk.red("Unable to verify API key."));
     console.log(
       chalk.gray(
-        `Verify API endpoint: ${process.env.ENVARMOR_API_BASE_URL || "http://localhost:3000/api/v1"}`
+        `Verify API endpoint: ${process.env.ENVARMOR_API_BASE_URL || "https://envarmor.vercel.app/api/v1"}`
       )
     );
     console.log(chalk.gray(String(error)));

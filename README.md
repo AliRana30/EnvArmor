@@ -136,8 +136,9 @@ envarmor scan -all
 ### Option 2 — Use the published npm package directly
 
 ```bash
-npm install envarmor
-npx envarmor init
+npm install -g envarmor-cli
+# Or initialize directly:
+npx envarmor-cli init
 ```
 
 `init` creates `.envarmor`, `.envarmorignore`, and wires the pre-commit hook automatically.

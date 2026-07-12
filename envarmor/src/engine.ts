@@ -104,12 +104,12 @@ export class ScannerEngine {
 
   private async getTargetFiles(stagedOnly?: boolean): Promise<string[]> {
     let allFiles: string[] = [];
-    
+
     try {
       if (stagedOnly) {
         const output = execFileSync(
-          "git", 
-          ["diff", "--cached", "--name-only", "--diff-filter=ACM", "-z"], 
+          "git",
+          ["diff", "--cached", "--name-only", "--diff-filter=ACM", "-z"],
           { cwd: this.repoRoot, encoding: "utf8" }
         );
         allFiles = output.split("\0").filter(Boolean).map(f => join(this.repoRoot, f));

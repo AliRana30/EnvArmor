@@ -6,7 +6,7 @@ import type { ScanFinding } from "./scanner.js";
 
 const CONFIG_DIR = join(homedir(), ".envarmor");
 const CONFIG_PATH = join(CONFIG_DIR, "config.json");
-const DEFAULT_API_BASE = "http://localhost:3000/api/v1";
+const DEFAULT_API_BASE = "https://envarmor.vercel.app/api/v1";
 
 type LocalConfig = {
   apiKey?: string;
@@ -85,9 +85,9 @@ export async function reportScanEvents(findings: ScanFinding[], blocked = false,
     return;
   }
 
+  // No API key stored — skip silently. Offline mode is the default experience.
   if (!apiKey) {
-    console.log(chalk.yellow("\n⚠️  CLI is not logged in. Findings were not sent to the dashboard."));
-    console.log(chalk.gray("Run: envarmor login --key <YOUR-API-KEY>\n"));
+    console.log(chalk.gray("\n💡 Tip: run 'envarmor login --key <API-KEY>' to sync findings to the dashboard."));
     return;
   }
 
@@ -99,8 +99,12 @@ export async function reportScanEvents(findings: ScanFinding[], blocked = false,
   const project = projectSlug || repoName;
 
   try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+
     const res = await fetch(`${getApiBaseUrl()}/scan-events`, {
       method: "POST",
+      signal: controller.signal,
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${apiKey}`
@@ -120,13 +124,19 @@ export async function reportScanEvents(findings: ScanFinding[], blocked = false,
       })
     });
 
+    clearTimeout(timeout);
+
     if (res.ok) {
       console.log(chalk.green("✓ Successfully synced findings to dashboard!\n"));
     } else {
-      console.log(chalk.red(`❌ Failed to sync findings to dashboard: ${res.statusText}\n`));
+      console.log(chalk.yellow(`⚠ Dashboard sync returned ${res.status}. Findings saved locally only.\n`));
     }
-  } catch (err) {
-    console.log(chalk.red("❌ Failed to sync findings to dashboard. Network error.\n"));
+  } catch (err: any) {
+    if (err?.name === "AbortError") {
+      console.log(chalk.yellow("⚠ Dashboard sync timed out. Findings saved locally only.\n"));
+    } else {
+      console.log(chalk.yellow("⚠ Dashboard sync skipped (offline). Findings saved locally only.\n"));
+    }
   }
 }
 

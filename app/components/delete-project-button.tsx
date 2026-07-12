@@ -6,6 +6,7 @@ import { Trash2, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 
+
 export default function DeleteProjectButton({ projectSlug }: { projectSlug: string }) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);

@@ -76,18 +76,62 @@ function scanLineStatic(line: string, file: string, lineNumber: number): ScanFin
 function scanLineEnvKey(line: string, file: string, lineNumber: number): ScanFinding[] {
   const findings: ScanFinding[] = [];
 
-  // Only trigger if it looks like an assignment (KEY=value or KEY: value)
-  // or if it's in a .env file (any mention of the key)
-  const isEnvFile = file.endsWith(".env") || file.includes(".env.");
-  const hasAssignment = line.includes("=") || line.includes(":");
+  // Strip inline comments before analysis
+  const cleanLine = line.split("//")[0].split("/*")[0].trim();
+  if (!cleanLine) return [];
 
-  if (!isEnvFile && !hasAssignment) {
-    return [];
+  // Skip comparison operators — these are reads/checks, not assignments
+  if (/(?:===|!==|==|!=)/.test(cleanLine)) return [];
+
+  // Skip conditionals
+  if (/\b(?:if|switch|case)\b/.test(cleanLine)) return [];
+
+  const isEnvFile = file.endsWith(".env") || file.includes(".env.");
+
+  // --- Determine the LHS (key name) ---
+  let lhs = "";
+  let rhs = "";
+
+  const eqIdx = cleanLine.indexOf("=");
+  if (eqIdx !== -1) {
+    const before = cleanLine[eqIdx - 1];
+    const after = cleanLine[eqIdx + 1];
+    const isComparisonOp = after === "=" || before === "=" || before === "!" || before === "<" || before === ">";
+    const isArrow = after === ">";
+    if (!isComparisonOp && !isArrow) {
+      lhs = cleanLine.substring(0, eqIdx);
+      rhs = cleanLine.substring(eqIdx + 1).trim();
+    }
   }
 
+  if (!lhs && cleanLine.includes(":")) {
+    const colonIdx = cleanLine.indexOf(":");
+    const beforeColon = cleanLine.substring(0, colonIdx);
+    if (!beforeColon.endsWith("http") && !beforeColon.endsWith("https")) {
+      lhs = beforeColon;
+      rhs = cleanLine.substring(colonIdx + 1).trim();
+    }
+  }
+
+  if (isEnvFile) {
+    // In .env files, the whole line is a key=value. LHS is the key.
+    // But we still need a non-empty value to avoid flagging `MONGO_URI=` (empty placeholder)
+    if (!lhs || !rhs) return [];
+  } else {
+    // In source files, require an actual assignment with a non-process.env RHS
+    if (!lhs || !rhs) return [];
+    // Discard if RHS is just an env read (process.env.X) — that's not exposing a secret
+    if (/\bprocess\.env\./.test(rhs)) return [];
+    // Discard if RHS is empty string or only whitespace
+    if (/^["'`\s]*["'`]?$/.test(rhs)) return [];
+  }
+
+  // Only match the KEY NAME (LHS) against env key patterns, not the whole line.
+  // This prevents false positives where MONGO_URI appears in RHS like: const x = process.env.MONGO_URI
   for (const pattern of ENV_KEY_PATTERNS) {
-    const regex = new RegExp(pattern.regex.source, pattern.regex.flags);
-    if (regex.test(line)) {
+    // Reset lastIndex for stateful regexes
+    const regex = new RegExp(pattern.regex.source, pattern.regex.flags.replace("g", "") + "i");
+    if (regex.test(lhs)) {
       findings.push({
         file,
         line: lineNumber,

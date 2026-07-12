@@ -12,7 +12,6 @@ const planInfo = {
   TEAM: { name: 'Team', price: '$19/month', features: ['Everything in Pro', 'Advanced permissions', 'Team management', 'Priority support'] }
 } as const;
 
-
 interface SettingsFormProps {
   initialUser: {
     emailOnDetection: boolean;

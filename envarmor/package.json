@@ -1,18 +1,41 @@
 {
   "name": "envarmor-cli",
-  "version": "0.1.1",
-  "description": "Offline-first CLI to scan repositories for exposed secrets",
+  "version": "0.1.2",
+  "description": "EnvArmor CLI — An offline-first security scanner to prevent API keys, tokens, database credentials, and high-entropy secrets from leaking into Git. Includes git pre-commit hooks, history scanning, and risk exposure estimates. Source code: https://github.com/AliRana30/EnvArmor",
   "license": "MIT",
   "type": "module",
   "main": "dist/src/index.js",
   "types": "dist/src/index.d.ts",
   "bin": {
-    "envarmor": "dist/bin/envarmor.js"
+    "envarmor": "dist/bin/envarmor.js",
+    "envarmor-cli": "dist/bin/envarmor.js"
   },
   "files": [
     "dist",
     "README.md",
     "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AliRana30/EnvArmor.git"
+  },
+  "homepage": "https://github.com/AliRana30/EnvArmor#readme",
+  "bugs": {
+    "url": "https://github.com/AliRana30/EnvArmor/issues"
+  },
+  "keywords": [
+    "secrets",
+    "security",
+    "env",
+    "dotenv",
+    "scanner",
+    "cli",
+    "pre-commit",
+    "git-hook",
+    "api-key",
+    "entropy",
+    "leak-detection",
+    "devtools"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -23,7 +46,7 @@
   "dependencies": {
     "chalk": "^5.3.0",
     "commander": "^12.1.0",
-    "envarmor-cli": "^0.1.0",
+    "envarmor-cli": "file:envarmor-cli-0.1.2.tgz",
     "glob": "^11.0.0",
     "ignore": "^5.3.2"
   },

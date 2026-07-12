@@ -3,20 +3,40 @@ import { join } from "node:path";
 import { RegexDetector, EntropyDetector } from "./detectors.js";
 
 const AI_IGNORE_PATTERNS = [
-  ".env*", 
-  "*.pem", 
-  "*.key", 
+  ".env",
+  ".env.*",
+  "*.pem",
+  "*.key",
   "*.crt",
   "*.p12",
   "*.pfx",
-  "secrets/", 
+  "*.jks",
+  "*.keystore",
+  "*.vault",
+  "*.wallet",
+  "*.secret",
+  "secrets/",
   "vendor/",
   "**/node_modules/**",
   ".envarmor",
-  ".envguard"
+  ".envguard",
+  "private_key*",
+  "*.sql",
+  "*.dump"
 ];
 
-const GIT_IGNORE_PATTERNS = [".env.local", ".env.*.local", ".env.production"];
+const GIT_IGNORE_PATTERNS = [
+  ".env.local",
+  ".env.*.local",
+  ".env.production",
+  ".env.staging",
+  ".env.vault",
+  "*.pem",
+  "*.key",
+  "private_key*",
+  "secrets/",
+  "*.secret"
+];
 
 export type AiToolStatus = {
   name: "Cursor" | "Claude Code" | "GitHub Copilot" | "General AI";
