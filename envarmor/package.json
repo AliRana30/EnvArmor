@@ -1,6 +1,6 @@
 {
   "name": "envarmor-cli",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "EnvArmor CLI — An offline-first security scanner to prevent API keys, tokens, database credentials, and high-entropy secrets from leaking into Git. Includes git pre-commit hooks, history scanning, and risk exposure estimates. Source code: https://github.com/AliRana30/EnvArmor",
   "license": "MIT",
   "type": "module",
